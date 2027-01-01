@@ -1,6 +1,10 @@
+const path = require('path');
 const express = require('express'); // load s the package installed 
 const app = express(); // creates my server application and store it in app  also need for the server running 
 // now we can use app for every req front sends to the back and use methods like get post etc fro res
+
+// serve the frontend from the same origin so session cookies work seamlessly
+app.use(express.static(path.join(__dirname, '../frontend')));
 
 // add cors 
 const cors = require('cors');
@@ -26,10 +30,10 @@ const bcrypt = require('bcrypt');
 //session id with step 7 session expiry
 const session = require('express-session');
 app.use(session({
-   secret: 'dev-secret-change-later',
+   secret: process.env.SESSION_SECRET || 'dev-secret-change-later',
    resave: false,
    saveUninitialized: false,
-   cookie: {maxAge: 1000 * 20  } // 30 min  1000 * 20 means 20 sec 
+   cookie: { maxAge: 1000 * 60 * 30, httpOnly: true, sameSite: 'lax' } // 30 min
 }));
 
 // isAuthenticated step 6 
@@ -151,8 +155,9 @@ app.use((err, req, res, next) => {
 });
 
 
-// listens for traffic in port 3000 
-app.listen(3000, () => {
-    console.log('Server running on http://localhost:3000');
+// listens for traffic on Render's PORT or 3000 locally
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
 });
  
